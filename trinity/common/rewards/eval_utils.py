@@ -94,12 +94,21 @@ def validate_equation(equation_str, available_numbers):
 
 # copy from Jiayi-Pan/TinyZero verl/utils/reward_score/countdown.py
 def evaluate_equation(equation_str):
-    """Safely evaluate the arithmetic equation using eval() with precautions."""
+    """Evaluate a Countdown expression using integer inputs and basic arithmetic.
+
+    Args:
+        equation_str: The expression extracted from the answer tags.
+
+    Returns:
+        The numeric result, or None for invalid expressions.
+    """
     try:
-        # Define a regex pattern that only allows numbers, operators, parentheses, and whitespace
-        allowed_pattern = r"^[\d+\-*/().\s]+$"
-        if not re.match(allowed_pattern, equation_str):
-            raise ValueError("Invalid characters in equation.")
+        # Decimal points can join two input numbers. Python also treats ** and //
+        # as operators outside the four allowed by the Countdown prompt.
+        if not re.fullmatch(r"[\d+\-*/()\s]+", equation_str):
+            return None
+        if "**" in equation_str or "//" in equation_str:
+            return None
 
         # Evaluate the equation with restricted globals and locals
         result = eval(equation_str, {"__builtins__": None}, {})
