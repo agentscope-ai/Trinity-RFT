@@ -65,8 +65,8 @@ class StepWiseGRPOAdvantageFn(AdvantageFn, ExperienceOperator):
                 group_reward_std = torch.tensor(1.0)
             else:
                 rewards = torch.tensor([exp.reward for exp in exps.values()], dtype=torch.float32)
-                group_reward_mean = torch.mean(rewards)
-                group_reward_std = torch.std(rewards)
+                # A separately rounded float32 mean can give identical rewards nonzero advantages.
+                group_reward_std, group_reward_mean = torch.std_mean(rewards)
 
             # Determine if this group should be skipped based on std_threshold
             should_skip = False
