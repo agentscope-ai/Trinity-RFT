@@ -237,6 +237,31 @@ class TestGroupedAdvantageFn(unittest.TestCase):
         exps, metrics = advantage_fn(zero_adv_exps)
         self.assertEqual(len(exps), 0)
 
+    def test_grpo_constant_fractional_rewards(self):
+        """Identical rewards give zero advantage and are filtered at a zero threshold."""
+        for name, steps in (("grpo", 1), ("step_wise_grpo", 2)):
+            exps = [
+                Experience(
+                    eid=EID(batch=0, task=0, run=run, step=step),
+                    tokens=torch.zeros(5),
+                    prompt_length=2,
+                    reward=0.9,
+                )
+                for run in range(3)
+                for step in range(steps)
+            ]
+            advantage_fn_cls = ADVANTAGE_FN.get(name)
+            with self.subTest(name=name, std_threshold=None):
+                processed, metrics = advantage_fn_cls()(exps)
+                self.assertEqual(len(processed), len(exps))
+                for exp in processed:
+                    self.assertEqual(torch.count_nonzero(exp.advantages).item(), 0)
+                self.assertEqual(metrics["group_advantages/reward_std/mean"], 0.0)
+            with self.subTest(name=name, std_threshold=0.0):
+                processed, metrics = advantage_fn_cls(std_threshold=0.0)(exps)
+                self.assertEqual(processed, [])
+                self.assertEqual(metrics["filtered_count"], len(exps))
+
     def test_step_wise_grpo_advantage(self):
         advantage_fn_cls = ADVANTAGE_FN.get("step_wise_grpo")
         self.assertIsNotNone(advantage_fn_cls)

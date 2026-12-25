@@ -154,8 +154,8 @@ class GRPOGroupedAdvantage(GroupAdvantage):
                     group_ranks = group_ranks / len(group_ranks)
                     rewards = rewards * (1 - group_ranks * self.rank_penalty)
 
-                group_reward_mean = torch.mean(rewards)
-                group_reward_std = torch.std(rewards)
+                # A separately rounded float32 mean can give identical rewards nonzero advantages.
+                group_reward_std, group_reward_mean = torch.std_mean(rewards)
 
                 # If the reward standard deviation is below a threshold, skip the group
                 if self.std_threshold is not None and group_reward_std <= self.std_threshold:
