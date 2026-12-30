@@ -68,6 +68,8 @@ class PPOPolicyLossFn(PolicyLossFn):
 
         pg_clip_frac = masked_mean(torch.gt(pg_losses2, pg_losses1).float(), action_mask)
 
+        # Dual-Clip PPO (Ye et al., "Mastering Complex Control in MOBA Games with Deep Reinforcement Learning",
+        # AAAI 2020, https://arxiv.org/abs/1912.09729)
         pg_losses3 = -advantages * self.clip_ratio_c
         clip_pg_losses2 = torch.min(pg_losses3, clip_pg_losses1)
         pg_clipfrac_lower = masked_mean(
